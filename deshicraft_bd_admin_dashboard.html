@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeshiCraft BD — Admin Dashboard</title>
+
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js CDN for the Weekly Sales Chart -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Tailwind Configuration for Brand Colors & Dark Mode -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#F0FDFA',
+              100: '#CCFBF1',
+              200: '#99F6E4',
+              500: '#14B8A6',
+              600: '#0D9488',
+              700: '#0F766E', // Primary Brand Color
+              800: '#115E59',
+              900: '#134E4A',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar for clean aesthetics */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #334155;
+    }
+    /* Smooth transitions for theme changes */
+    body, aside, header, main, div, table, tr, td, th, input, select, button {
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.15s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-brand-700 selection:text-white">
+
+  <!-- Mobile Sidebar Backdrop Overlay -->
+  <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+  <div class="min-h-screen flex">
+
+    <!-- ==================== SIDEBAR NAVIGATION ==================== -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700/80 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
+      
+      <!-- Brand Logo Header -->
+      <div class="h-16 px-6 flex items-center justify-between border-b border-slate-100 dark:border-slate-700/80">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-brand-700 flex items-center justify-center text-white shadow-sm">
+            <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="font-display font-bold text-lg tracking-tight text-slate-900 dark:text-white block leading-none">DeshiCraft</span>
+            <span class="text-[11px] font-medium text-brand-700 dark:text-brand-400 tracking-wider uppercase">Dhaka • BD</span>
+          </div>
+        </div>
+        <!-- Close button on mobile -->
+        <button class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700" onclick="toggleSidebar(false)" aria-label="Close Menu">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Menu Links -->
+      <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+        <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">Main Menu</p>
+
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Dashboard</span>
+        </button>
+
+        <button onclick="switchTab('orders')" data-tab="orders" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/60">
+          <div class="flex items-center gap-3">
+            <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+            <span>Orders</span>
+          </div>
+          <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">11</span>
+        </button>
+
+        <button onclick="switchTab('products')" data-tab="products" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/60">
+          <div class="flex items-center gap-3">
+            <i data-lucide="package" class="w-4 h-4"></i>
+            <span>Products</span>
+          </div>
+          <span class="w-2 h-2 rounded-full bg-rose-500" title="Low stock items"></span>
+        </button>
+
+        <button onclick="switchTab('customers')" data-tab="customers" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/60">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>Customers</span>
+        </button>
+
+        <div class="pt-4 mt-4 border-t border-slate-100 dark:border-slate-700/80">
+          <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">Preferences</p>
+          <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/60">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+            <span>Settings</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Store Status Footer Card -->
+      <div class="p-4 m-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700/70">
+        <div class="flex items-center gap-2.5 mb-1.5">
+          <span class="relative flex h-2.5 w-2.5">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+          </span>
+          <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Store Online</span>
+        </div>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+          Pathao & Steadfast Courier synced. Next pickup at 4:00 PM.
+        </p>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN CONTENT WRAPPER ==================== -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- ==================== TOP HEADER BAR ==================== -->
+      <header class="sticky top-0 z-20 h-16 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-700/80 px-4 sm:px-8 flex items-center justify-between gap-4">
+        
+        <!-- Left: Hamburger Menu (Mobile) + Search Input -->
+        <div class="flex items-center gap-3 flex-1 max-w-md">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 focus:outline-none" aria-label="Open Menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+
+          <div class="relative w-full">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input 
+              type="text" 
+              id="globalSearchInput" 
+              oninput="handleSearch(this.value)"
+              placeholder="Search order ID, customer, or product..." 
+              class="w-full pl-10 pr-4 py-2 text-sm bg-slate-100/80 dark:bg-slate-900/80 border border-transparent focus:border-brand-600 focus:bg-white dark:focus:bg-slate-900 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <!-- Right: Dark Mode Toggle, Notifications, Admin Profile -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          
+          <!-- Dark Mode Toggle -->
+          <button onclick="toggleDarkMode()" id="themeToggleBtn" title="Toggle Dark Mode" class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/70 dark:border-slate-700">
+            <i data-lucide="moon" id="moonIcon" class="w-4 h-4 block dark:hidden"></i>
+            <i data-lucide="sun" id="sunIcon" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+          </button>
+
+          <!-- Notification Bell & Dropdown -->
+          <div class="relative">
+            <button onclick="toggleNotifications()" id="notifBtn" title="Notifications" class="relative p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/70 dark:border-slate-700">
+              <i data-lucide="bell" class="w-4 h-4"></i>
+              <span id="notifDot" class="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-800"></span>
+            </button>
+
+            <!-- Dropdown Panel -->
+            <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 overflow-hidden z-50">
+              <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+                <span class="text-sm font-semibold text-slate-900 dark:text-white">Notifications</span>
+                <button onclick="markAllRead()" class="text-xs font-medium text-brand-700 dark:text-brand-400 hover:underline">Mark all read</button>
+              </div>
+              <div class="divide-y divide-slate-100 dark:divide-slate-700/70 max-h-64 overflow-y-auto">
+                <div class="p-3.5 hover:bg-slate-50 dark:hover:bg-slate-700/40 flex gap-3">
+                  <div class="w-8 h-8 rounded-full bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <p class="text-xs font-medium text-slate-800 dark:text-slate-100">Low Stock Alert: Jamdani Saree</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Only 3 units remaining in Royal Blue.</p>
+                  </div>
+                </div>
+                <div class="p-3.5 hover:bg-slate-50 dark:hover:bg-slate-700/40 flex gap-3">
+                  <div class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <p class="text-xs font-medium text-slate-800 dark:text-slate-100">New Order #ORD-7848</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Tanvir Ahmed placed an order of ৳ 4,850.</p>
+                  </div>
+                </div>
+                <div class="p-3.5 hover:bg-slate-50 dark:hover:bg-slate-700/40 flex gap-3">
+                  <div class="w-8 h-8 rounded-full bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-400 flex items-center justify-center shrink-0">
+                    <i data-lucide="truck" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <p class="text-xs font-medium text-slate-800 dark:text-slate-100">Steadfast Payout Settled</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">৳ 32,400 transferred to bKash Merchant.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Divider -->
+          <div class="h-6 w-px bg-slate-200 dark:bg-slate-700 hidden sm:block"></div>
+
+          <!-- Admin Profile -->
+          <div class="flex items-center gap-2.5 pl-1">
+            <div class="w-9 h-9 rounded-full bg-brand-700 text-white font-display font-bold text-sm flex items-center justify-center ring-2 ring-brand-100 dark:ring-brand-900">
+              SM
+            </div>
+            <div class="hidden md:block text-left">
+              <p class="text-sm font-semibold text-slate-900 dark:text-white leading-tight">Samien Mahid</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Founder & Owner</p>
+            </div>
+          </div>
+
+        </div>
+      </header>
+
+      <!-- ==================== MAIN DASHBOARD WORKSPACE ==================== -->
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- Page Title & Quick Date Context -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 id="pageHeading" class="font-display text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+              Business Overview
+            </h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Assalamu Alaikum, Samien! Here’s what’s happening at <span class="font-medium text-slate-700 dark:text-slate-300">DeshiCraft BD</span> today (26 Nov 2026).
+            </p>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 shadow-2xs">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400"></i>
+              20 Nov – 26 Nov 2026
+            </span>
+          </div>
+        </div>
+
+        <!-- ==================== 1. FOUR KEY STATS CARDS ==================== -->
+        <section id="statsSection" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
+          
+          <!-- Card 1: Today's Sales -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs hover:shadow-md transition-shadow">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Today's Sales</span>
+              <div class="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-400 flex items-center justify-center">
+                <i data-lucide="banknote" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="mt-4">
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">৳ 48,500</h2>
+              <div class="flex items-center gap-1.5 mt-2">
+                <span class="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 rounded-md">
+                  <i data-lucide="trending-up" class="w-3 h-3"></i> +12.5%
+                </span>
+                <span class="text-xs text-slate-400 dark:text-slate-500">vs yesterday</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Total Orders -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs hover:shadow-md transition-shadow">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Orders</span>
+              <div class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-900/30 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="mt-4">
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">142</h2>
+              <div class="flex items-center gap-1.5 mt-2">
+                <span class="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 rounded-md">
+                  <i data-lucide="trending-up" class="w-3 h-3"></i> +8.2%
+                </span>
+                <span class="text-xs text-slate-400 dark:text-slate-500">this week</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: New Customers -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs hover:shadow-md transition-shadow">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">New Customers</span>
+              <div class="w-10 h-10 rounded-xl bg-violet-50 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400 flex items-center justify-center">
+                <i data-lucide="user-plus" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="mt-4">
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">38</h2>
+              <div class="flex items-center gap-1.5 mt-2">
+                <span class="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 rounded-md">
+                  <i data-lucide="trending-up" class="w-3 h-3"></i> +15.0%
+                </span>
+                <span class="text-xs text-slate-400 dark:text-slate-500">from Facebook & Web</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 4: Pending Orders -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs hover:shadow-md transition-shadow">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pending Orders</span>
+              <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                <i data-lucide="clock" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="mt-4">
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">11</h2>
+              <div class="flex items-center gap-1.5 mt-2">
+                <span class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 px-2 py-0.5 rounded-md">
+                  Needs packing
+                </span>
+                <span class="text-xs text-slate-400 dark:text-slate-500">before 4 PM</span>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- ==================== 2. WEEKLY SALES CHART + TOP PRODUCTS & LOW STOCK ==================== -->
+        <section id="analyticsSection" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          
+          <!-- Left 2 Columns: Weekly Sales Bar Chart -->
+          <div class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs flex flex-col">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+              <div>
+                <h3 class="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white">Weekly Revenue (৳)</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Daily sales performance from Saturday to Friday</p>
+              </div>
+              <div class="text-left sm:text-right">
+                <span class="text-xs text-slate-400 block">7-Day Total</span>
+                <span class="font-display font-bold text-lg text-brand-700 dark:text-brand-400">৳ 2,84,200</span>
+              </div>
+            </div>
+            <div class="relative flex-1 min-h-[260px] w-full">
+              <canvas id="weeklySalesChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Right 1 Column: Top Products & Low Stock Alerts -->
+          <div id="productsPanel" class="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white">Top Products & Stock</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Best sellers & inventory alerts</p>
+                </div>
+                <span class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400">
+                  2 Low Stock
+                </span>
+              </div>
+
+              <!-- Product List -->
+              <div id="topProductsList" class="space-y-3.5 mt-4">
+                <!-- Populated dynamically via JS for clean data binding -->
+              </div>
+            </div>
+
+            <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-700/80 flex items-center justify-between text-xs">
+              <span class="text-slate-500 dark:text-slate-400">Restock alerts sent to supplier</span>
+              <button onclick="switchTab('products')" class="font-semibold text-brand-700 dark:text-brand-400 hover:underline flex items-center gap-1">
+                Inventory <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- ==================== 3. RECENT ORDERS TABLE ==================== -->
+        <section id="ordersSection" class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-2xs overflow-hidden">
+          
+          <!-- Table Header & Status Filter -->
+          <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white">Recent Orders</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Latest customer orders across Dhaka, Chattogram & Sylhet</p>
+            </div>
+
+            <!-- Filter Controls -->
+            <div class="flex items-center gap-2.5">
+              <label for="statusFilter" class="text-xs font-medium text-slate-500 dark:text-slate-400">Status:</label>
+              <select 
+                id="statusFilter" 
+                onchange="filterOrdersByStatus(this.value)"
+                class="text-xs sm:text-sm font-medium bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-600"
+              >
+                <option value="All">All Orders (8)</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Pending">Pending</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Responsive Table Wrapper -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50/80 dark:bg-slate-900/50 border-b border-slate-200/70 dark:border-slate-700/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th class="py-3.5 px-5">Order ID</th>
+                  <th class="py-3.5 px-5">Customer</th>
+                  <th class="py-3.5 px-5">Product</th>
+                  <th class="py-3.5 px-5">Date</th>
+                  <th class="py-3.5 px-5">Amount</th>
+                  <th class="py-3.5 px-5">Status</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTableBody" class="divide-y divide-slate-100 dark:divide-slate-700/70 text-sm">
+                <!-- Rows injected via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty Search State -->
+          <div id="emptyOrdersState" class="hidden py-12 px-4 text-center">
+            <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-700/60 text-slate-400 mx-auto flex items-center justify-center mb-3">
+              <i data-lucide="search-x" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">No matching orders found</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Try clearing your search filter or selecting "All Orders".</p>
+          </div>
+
+        </section>
+
+        <!-- ==================== 4. SECONDARY VIEW: CUSTOMERS / SETTINGS PREVIEW (Dynamic Tab Content) ==================== -->
+        <section id="extraTabSection" class="hidden bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
+          <div id="extraTabContent"></div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC & DATA ==================== -->
+  <script>
+    // 1. Realistic Bangladeshi E-Commerce Mock Dataset
+    const ordersData = [
+      { id: '#ORD-7848', customer: 'Tanvir Ahmed', city: 'Dhanmondi, Dhaka', product: 'Handloom Cotton Panjabi (Olive)', date: '26 Nov 2026', amount: 2450, status: 'Pending' },
+      { id: '#ORD-7847', customer: 'Nusrat Jahan', city: 'Uttara, Dhaka', product: 'Dhakai Jamdani Saree - Royal Blue', date: '26 Nov 2026', amount: 6800, status: 'Delivered' },
+      { id: '#ORD-7846', customer: 'Rafiqul Islam', city: 'Agrabad, Chattogram', product: 'Genuine Leather Messenger Bag', date: '25 Nov 2026', amount: 3650, status: 'Delivered' },
+      { id: '#ORD-7845', customer: 'Farhana Akter', city: 'Banani, Dhaka', product: 'Nakshi Kantha Cushion Cover (Set of 4)', date: '25 Nov 2026', amount: 1850, status: 'Pending' },
+      { id: '#ORD-7844', customer: 'Mahmudul Hasan', city: 'Zindabazar, Sylhet', product: 'Terracotta Handicraft Tea Set', date: '24 Nov 2026', amount: 1490, status: 'Cancelled' },
+      { id: '#ORD-7843', customer: 'Sadia Afrin', city: 'Mirpur DOHS, Dhaka', product: 'Muslin Silk Embroidered Dupatta', date: '24 Nov 2026', amount: 2200, status: 'Delivered' },
+      { id: '#ORD-7842', customer: 'Tariqul Alam', city: 'Rajshahi Sadar', product: 'Rajshahi Silk Panjabi - Maroon', date: '23 Nov 2026', amount: 3100, status: 'Delivered' },
+      { id: '#ORD-7841', customer: 'Mehjabin Chowdhury', city: 'Gulshan 2, Dhaka', product: 'Brass Engraved Jewellery Box', date: '23 Nov 2026', amount: 1650, status: 'Pending' }
+    ];
+
+    const productsData = [
+      { name: 'Dhakai Jamdani Saree - Royal Blue', category: 'Women • Ethnic', price: '৳ 6,800', sold: 42, stock: 3, lowStock: true },
+      { name: 'Handloom Cotton Panjabi', category: 'Men • Festive', price: '৳ 2,450', sold: 68, stock: 24, lowStock: false },
+      { name: 'Genuine Leather Messenger Bag', category: 'Accessories', price: '৳ 3,650', sold: 31, stock: 4, lowStock: true },
+      { name: 'Nakshi Kantha Cushion Cover', category: 'Home Decor', price: '৳ 1,850', sold: 54, stock: 19, lowStock: false },
+      { name: 'Terracotta Handicraft Tea Set', category: 'Artisan Pottery', price: '৳ 1,490', sold: 29, stock: 12, lowStock: false }
+    ];
+
+    let currentSearchQuery = '';
+    let currentStatusFilter = 'All';
+    let salesChartInstance = null;
+
+    // 2. Render Recent Orders Table
+    function renderOrdersTable() {
+      const tbody = document.getElementById('ordersTableBody');
+      const emptyState = document.getElementById('emptyOrdersState');
+
+      const filtered = ordersData.filter(order => {
+        const matchesStatus = currentStatusFilter === 'All' || order.status === currentStatusFilter;
+        const q = currentSearchQuery.toLowerCase().trim();
+        const matchesQuery = !q ||
+          order.id.toLowerCase().includes(q) ||
+          order.customer.toLowerCase().includes(q) ||
+          order.product.toLowerCase().includes(q) ||
+          order.city.toLowerCase().includes(q);
+        return matchesStatus && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      tbody.innerHTML = filtered.map(order => {
+        let badgeClasses = '';
+        let dotColor = '';
+        if (order.status === 'Delivered') {
+          badgeClasses = 'bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800/60';
+          dotColor = 'bg-emerald-500';
+        } else if (order.status === 'Pending') {
+          badgeClasses = 'bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800/60';
+          dotColor = 'bg-amber-500';
+        } else {
+          badgeClasses = 'bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800/60';
+          dotColor = 'bg-rose-500';
+        }
+
+        return `
+          <tr class="hover:bg-slate-50/90 dark:hover:bg-slate-700/30 transition-colors">
+            <td class="py-3.5 px-5 font-semibold text-brand-700 dark:text-brand-400 whitespace-nowrap">${order.id}</td>
+            <td class="py-3.5 px-5 whitespace-nowrap">
+              <div class="font-medium text-slate-900 dark:text-white">${order.customer}</div>
+              <div class="text-xs text-slate-400 dark:text-slate-500">${order.city}</div>
+            </td>
+            <td class="py-3.5 px-5 text-slate-700 dark:text-slate-300 max-w-xs truncate">${order.product}</td>
+            <td class="py-3.5 px-5 text-slate-500 dark:text-slate-400 whitespace-nowrap text-xs">${order.date}</td>
+            <td class="py-3.5 px-5 font-semibold text-slate-900 dark:text-white whitespace-nowrap">৳ ${order.amount.toLocaleString('en-IN')}</td>
+            <td class="py-3.5 px-5 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${badgeClasses}">
+                <span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>
+                ${order.status}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 3. Render Top Products & Low Stock List
+    function renderTopProducts() {
+      const container = document.getElementById('topProductsList');
+      container.innerHTML = productsData.map(item => {
+        const stockBadge = item.lowStock
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300 border border-rose-200/60 dark:border-rose-800/50">Only ${item.stock} left</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-700/70 dark:text-slate-300">${item.stock} in stock</span>`;
+
+        return `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/70 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700/60">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">${item.name}</p>
+              <div class="flex items-center gap-2 mt-1">
+                <span class="text-xs font-medium text-brand-700 dark:text-brand-400">${item.price}</span>
+                <span class="text-slate-300 dark:text-slate-600">•</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">${item.sold} sold</span>
+              </div>
+            </div>
+            <div class="shrink-0 text-right">
+              ${stockBadge}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 4. Initialize / Update Weekly Sales Chart (Chart.js)
+    function initSalesChart() {
+      const ctx = document.getElementById('weeklySalesChart').getContext('2d');
+      const isDark = document.documentElement.classList.contains('dark');
+
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.2)';
+      const tickColor = isDark ? '#94A3B8' : '#64748B';
+
+      if (salesChartInstance) {
+        salesChartInstance.destroy();
+      }
+
+      salesChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+          datasets: [{
+            label: 'Daily Sales (৳)',
+            data: [34200, 41500, 29800, 38900, 44600, 46700, 48500],
+            backgroundColor: [
+              'rgba(15, 118, 110, 0.25)',
+              'rgba(15, 118, 110, 0.25)',
+              'rgba(15, 118, 110, 0.25)',
+              'rgba(15, 118, 110, 0.25)',
+              'rgba(15, 118, 110, 0.35)',
+              'rgba(15, 118, 110, 0.55)',
+              '#0F766E' // Highlight Today (Friday)
+            ],
+            hoverBackgroundColor: '#0D9488',
+            borderRadius: 8,
+            borderSkipped: false,
+            barPercentage: 0.55
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: isDark ? '#0F172A' : '#1E293B',
+              titleFont: { family: 'Inter', size: 12 },
+              bodyFont: { family: 'Plus Jakarta Sans', size: 13, weight: 'bold' },
+              padding: 10,
+              cornerRadius: 10,
+              displayColors: false,
+              callbacks: {
+                label: function(context) {
+                  return '৳ ' + context.parsed.y.toLocaleString('en-IN');
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: gridColor, drawBorder: false },
+              border: { display: false },
+              ticks: {
+                color: tickColor,
+                font: { family: 'Inter', size: 11 },
+                callback: function(value) {
+                  return '৳' + (value / 1000) + 'k';
+                }
+              }
+            },
+            x: {
+              grid: { display: false },
+              border: { display: false },
+              ticks: {
+                color: tickColor,
+                font: { family: 'Inter', size: 12, weight: '500' }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // 5. Search & Status Filter Handlers
+    function handleSearch(query) {
+      currentSearchQuery = query;
+      renderOrdersTable();
+    }
+
+    function filterOrdersByStatus(status) {
+      currentStatusFilter = status;
+      renderOrdersTable();
+    }
+
+    // 6. Mobile Sidebar Drawer Toggle
+    function toggleSidebar(show) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      if (show) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    // 7. Dark Mode Toggle
+    function toggleDarkMode() {
+      const htmlEl = document.documentElement;
+      htmlEl.classList.toggle('dark');
+      const isDark = htmlEl.classList.contains('dark');
+      localStorage.setItem('deshicraft_theme', isDark ? 'dark' : 'light');
+      initSalesChart(); // Redraw chart to adapt axis & tooltip colors
+    }
+
+    // 8. Notification Dropdown Toggle
+    function toggleNotifications() {
+      const dropdown = document.getElementById('notifDropdown');
+      dropdown.classList.toggle('hidden');
+    }
+
+    function markAllRead() {
+      document.getElementById('notifDot').classList.add('hidden');
+      document.getElementById('notifDropdown').classList.add('hidden');
+    }
+
+    // Close notification dropdown when clicking outside
+    document.addEventListener('click', function(event) {
+      const dropdown = document.getElementById('notifDropdown');
+      const btn = document.getElementById('notifBtn');
+      if (!dropdown.contains(event.target) && !btn.contains(event.target)) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
+    // 9. Interactive Sidebar Tab Switching
+    function switchTab(tabName) {
+      // Update active button styling
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300';
+        } else {
+          btn.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/60';
+        }
+      });
+
+      const statsSection = document.getElementById('statsSection');
+      const analyticsSection = document.getElementById('analyticsSection');
+      const ordersSection = document.getElementById('ordersSection');
+      const extraTabSection = document.getElementById('extraTabSection');
+      const extraTabContent = document.getElementById('extraTabContent');
+      const pageHeading = document.getElementById('pageHeading');
+
+      // Reset visibility
+      statsSection.classList.remove('hidden');
+      analyticsSection.classList.remove('hidden');
+      ordersSection.classList.remove('hidden');
+      extraTabSection.classList.add('hidden');
+
+      if (tabName === 'dashboard') {
+        pageHeading.textContent = 'Business Overview';
+      } else if (tabName === 'orders') {
+        pageHeading.textContent = 'Order Management';
+        statsSection.classList.add('hidden');
+        analyticsSection.classList.add('hidden');
+      } else if (tabName === 'products') {
+        pageHeading.textContent = 'Product Inventory';
+        statsSection.classList.add('hidden');
+        ordersSection.classList.add('hidden');
+      } else if (tabName === 'customers') {
+        pageHeading.textContent = 'Customer Directory';
+        statsSection.classList.add('hidden');
+        analyticsSection.classList.add('hidden');
+        ordersSection.classList.add('hidden');
+        extraTabSection.classList.remove('hidden');
+        extraTabContent.innerHTML = `
+          <h3 class="font-display text-lg font-bold text-slate-900 dark:text-white mb-1">Top Repeat Customers</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Valued buyers across Bangladesh</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${ordersData.slice(0, 4).map(c => `
+              <div class="p-4 rounded-xl border border-slate-200/80 dark:border-slate-700 flex items-center justify-between">
+                <div>
+                  <p class="font-semibold text-sm text-slate-900 dark:text-white">${c.customer}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">${c.city}</p>
+                </div>
+                <span class="text-xs font-semibold text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-900/40 px-2.5 py-1 rounded-lg">Verified Buyer</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (tabName === 'settings') {
+        pageHeading.textContent = 'Store Settings';
+        statsSection.classList.add('hidden');
+        analyticsSection.classList.add('hidden');
+        ordersSection.classList.add('hidden');
+        extraTabSection.classList.remove('hidden');
+        extraTabContent.innerHTML = `
+          <h3 class="font-display text-lg font-bold text-slate-900 dark:text-white mb-1">DeshiCraft BD Store Configuration</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">Manage delivery charges and payment gateways</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl text-sm">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700">
+              <span class="text-xs text-slate-400 block">Inside Dhaka Delivery</span>
+              <span class="font-bold text-slate-900 dark:text-white text-base mt-0.5 block">৳ 70 (24 Hours)</span>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700">
+              <span class="text-xs text-slate-400 block">Outside Dhaka Delivery</span>
+              <span class="font-bold text-slate-900 dark:text-white text-base mt-0.5 block">৳ 130 (48–72 Hours)</span>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700">
+              <span class="text-xs text-slate-400 block">Active Payment Methods</span>
+              <span class="font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5 block">bKash, Nagad, Cash on Delivery</span>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700">
+              <span class="text-xs text-slate-400 block">Support Hotline</span>
+              <span class="font-semibold text-slate-900 dark:text-white mt-0.5 block">+880 1711-000000</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // Close mobile sidebar after selecting a menu item
+      toggleSidebar(false);
+    }
+
+    // 10. Boot Application on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      // Restore saved theme preference if any
+      if (localStorage.getItem('deshicraft_theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+
+      // Initialize Lucide icons
+      lucide.createIcons();
+
+      // Render dynamic tables, lists, and chart
+      renderOrdersTable();
+      renderTopProducts();
+      initSalesChart();
+    });
+  </script>
+</body>
+</html>
